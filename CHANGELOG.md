@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [3.1.0] - 2026-12-09
+
+### Fixed
+- Correct EPUB chapter labels for books exported with placeholder chapter titles. The parser now ignores values such as `unamed`, prefers real headings (`h1`–`h6` and leading heading blocks), ignores headings equal to the book title, and falls back to `Rozdział N` when no usable heading exists.
+
+### Changed
+- Set Android app version to 3.1.0 and version code to 5.
+
+---
+
 ## [3.0.0] - 2026-10-07
 
 ### Added

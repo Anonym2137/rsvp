@@ -122,7 +122,7 @@ export async function parseEpubFile(fileUri: string): Promise<ParsedBook> {
     order++;
     chapters.push({
       playOrder: order,
-      label: extractChapterTitle(html) || `Rozdział ${order}`,
+      label: extractChapterTitle(html, title) || `Rozdział ${order}`,
       href: null,
       content: plainText,
     });
@@ -248,14 +248,75 @@ function imageMimeType(path: string): string | null {
   return ({ jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml' } as Record<string, string>)[extension ?? ''] ?? null;
 }
 
-function extractChapterTitle(html: string): string | null {
-  // Try to find <title> or <h1>...<h3> tags
-  const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
-  if (titleMatch && titleMatch[1].trim()) return titleMatch[1].trim();
+const PLACEHOLDER_TITLES = new Set([
+  'unamed', 'unnamed', 'untitled', 'unknown', 'no title', 'document', 'default', 'title', 'chapter',
+]);
 
-  for (const tag of ['h1', 'h2', 'h3']) {
-    const match = html.match(new RegExp(`<${tag}[^>]*>([^<]+)</${tag}>`, 'i'));
-    if (match && match[1].trim()) return match[1].trim();
+function normalizeTitleForComparison(text: string): string {
+  return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+function isPlaceholderTitle(text: string): boolean {
+  const normalized = normalizeTitleForComparison(text);
+  return normalized.length === 0 || PLACEHOLDER_TITLES.has(normalized);
+}
+
+function headingText(fragment: string): string {
+  const decoded = fragment
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&#(\d+);/g, (_, d: string) => safeCodePoint(parseInt(d, 10)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, h: string) => safeCodePoint(parseInt(h, 16)));
+  return decoded.replace(/\s+/gu, ' ').trim();
+}
+
+function looksLikeHeading(text: string): boolean {
+  if (!text || text.length > 80) return false;
+  if (!/\p{L}/u.test(text)) return false;
+  return !/[.!?:;,]$/.test(text);
+}
+
+function extractLeadingHeading(html: string): string | null {
+  const body = html
+    .replace(/<head\b[^>]*>[\s\S]*?<\/head>/gi, '')
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
+
+  const blockRegex = /<(p|div|section|header|h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/gi;
+  let match;
+  let examined = 0;
+  while ((match = blockRegex.exec(body)) !== null && examined < 5) {
+    const text = headingText(match[2]);
+    examined++;
+    if (!text) continue;
+    if (looksLikeHeading(text)) return text;
+    return null;
   }
   return null;
+}
+
+function extractChapterTitle(html: string, bookTitle?: string): string | null {
+  for (const tag of ['h1', 'h2', 'h3', 'h4', 'h5', 'h6']) {
+    const regex = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)</${tag}>`, 'gi');
+    let match;
+    while ((match = regex.exec(html)) !== null) {
+      const text = headingText(match[1]);
+      if (text) return text;
+    }
+  }
+
+  const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+  if (titleMatch) {
+    const text = headingText(titleMatch[1]);
+    const sameAsBook = bookTitle
+      ? normalizeTitleForComparison(text) === normalizeTitleForComparison(bookTitle)
+      : false;
+    if (text && !isPlaceholderTitle(text) && !sameAsBook) return text;
+  }
+
+  return extractLeadingHeading(html);
 }

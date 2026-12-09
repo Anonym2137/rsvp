@@ -143,6 +143,63 @@ describe('epubParser', () => {
   });
 });
 
+describe('chapter label extraction', () => {
+  async function parseChapters(bookTitle: string, chapterFiles: Record<string, string>) {
+    const opf = `<?xml version="1.0"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="2.0">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:title>${bookTitle}</dc:title>
+    <dc:creator>Autor</dc:creator>
+  </metadata>
+  <manifest>
+    ${Object.keys(chapterFiles).map((name, i) => `<item href="${name}" id="chap${i}" media-type="application/xhtml+xml"/>`).join('\n    ')}
+  </manifest>
+  <spine>
+    ${Object.keys(chapterFiles).map((_, i) => `<itemref idref="chap${i}"/>`).join('\n    ')}
+  </spine>
+</package>`;
+    const zip = new JSZip();
+    zip.file('META-INF/container.xml', '<?xml version="1.0"?><container version="1.0"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+    zip.file('OEBPS/content.opf', opf);
+    for (const [name, content] of Object.entries(chapterFiles)) zip.file(`OEBPS/${name}`, content);
+    (FileSystem.readAsStringAsync as jest.Mock).mockResolvedValueOnce(await zip.generateAsync({ type: 'base64' }));
+    return (await parseEpubFile('file:///labels.epub')).chapters;
+  }
+
+  it('ignores the "unamed" placeholder and uses the leading heading', async () => {
+    const chapters = await parseChapters('Tajemnica gwiazdkowego puddingu', {
+      'chap1.xhtml': `<html><head><title>unamed</title></head><body>
+        <div class="s"><p class="calibre2"><span class="none3">Przedmowa Agathy Christie</span></p></div>
+        <div class="s1"><p>To jest treść przedmowy, wystarczająco długa.</p></div>
+      </body></html>`,
+    });
+    expect(chapters[0].label).toBe('Przedmowa Agathy Christie');
+    expect(chapters[0].label).not.toBe('unamed');
+  });
+
+  it('labels roman-numeral headings from calibre chapter files', async () => {
+    const chapters = await parseChapters('Książka', {
+      'chap1.xhtml': '<html><head><title>unamed</title></head><body><div class="s"><p><span>I</span></p></div><div class="s1"><p>Treść pierwszego rozdziału.</p></div></body></html>',
+      'chap2.xhtml': '<html><head><title>unamed</title></head><body><div class="s"><p><span>II</span></p></div><div class="s1"><p>Treść drugiego rozdziału.</p></div></body></html>',
+    });
+    expect(chapters.map(c => c.label)).toEqual(['I', 'II']);
+  });
+
+  it('prefers heading tags over the title element', async () => {
+    const chapters = await parseChapters('Książka', {
+      'chap1.xhtml': '<html><head><title>Książka</title></head><body><h2>Rozdział Pierwszy</h2><p>Treść rozdziału pierwszego.</p></body></html>',
+    });
+    expect(chapters[0].label).toBe('Rozdział Pierwszy');
+  });
+
+  it('falls back to a numbered label when no usable heading exists', async () => {
+    const chapters = await parseChapters('Książka', {
+      'chap1.xhtml': '<html><head><title>unamed</title></head><body><p>To jest zwykły akapit treści bez nagłówka.</p></body></html>',
+    });
+    expect(chapters[0].label).toBe('Rozdział 1');
+  });
+});
+
 describe('EPUB cover extraction', () => {
   async function parseCover(metadata: string, manifest: string, files: Record<string, string>) {
     const zip = new JSZip();
