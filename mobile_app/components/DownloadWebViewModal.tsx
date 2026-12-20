@@ -108,7 +108,7 @@ export default function DownloadWebViewModal({ visible, url, onClose, onFileDown
           </Action>
           <View style={styles.titleWrap}>
             <Text style={[styles.topBarTitle, { color: colors.foreground }]} numberOfLines={1}>
-              {pageTitle || 'Anna\'s Archive'}
+              {pageTitle || 'Z-Library'}
             </Text>
             <Text style={[styles.topBarHint, { color: colors.mutedFg }]}>
               {t('bookDownload.hint')}

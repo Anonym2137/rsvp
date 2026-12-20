@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [3.2.0] - 2026-12-20
+
+### Changed
+- Mobile online search now uses Z-Library (`z-library.sk` with mirror fallback) instead of Anna's Archive.
+- Parse Z-Library `<z-bookcard>` results, map format/language/sort filters to Z-Library query parameters, and open Z-Library book pages for downloads.
+- Rename the WebView search bridge to `SearchWebViewBridge`, detect DiamWall/JS challenges, and update English and Polish interface copy.
+- Set Android app version to 3.2.0 and version code to 6.
+
+---
+
 ## [3.1.0] - 2026-12-09
 
 ### Fixed

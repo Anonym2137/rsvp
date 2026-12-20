@@ -10,7 +10,7 @@ interface Props {
   waitMs?: number
 }
 
-export default function AnnaWebViewBridge({ url, onHtml, onError, waitMs = 3500 }: Props) {
+export default function SearchWebViewBridge({ url, onHtml, onError, waitMs = 3500 }: Props) {
   const { t } = useTranslation()
   const [challenge, setChallenge] = useState(false)
   const finished = useRef(false)
@@ -29,23 +29,23 @@ export default function AnnaWebViewBridge({ url, onHtml, onError, waitMs = 3500 
 
   const injectedJs = `
     (function() {
-      if (window.__annaPoll) clearInterval(window.__annaPoll);
+      if (window.__searchPoll) clearInterval(window.__searchPoll);
       var sent = false;
       function extract() {
         if (sent) return;
-        var blocked = /ddos-guard|checking your browser|just a moment|verify you are human/i.test(document.title + document.body.innerText) ||
-          !!document.querySelector('script[src*="ddos-guard"], script[src*="challenge-platform"]');
+        var blocked = /diamwall|ddos-guard|checking your browser|just a moment|verify you are human|access denied/i.test(document.title + document.body.innerText) ||
+          !!document.querySelector('script[src*="ddos-guard"], script[src*="challenge-platform"], iframe#verification');
         if (blocked) {
           window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'challenge' }));
           return;
         }
-        if (!document.querySelector('a[href^="/md5/"], form[action*="search"], input[name="q"]')) return;
+        if (!document.querySelector('z-bookcard, a[href^="/book/"], #searchResultBox, form[action*="search"], input[name="q"]')) return;
         sent = true;
-        clearInterval(window.__annaPoll);
+        clearInterval(window.__searchPoll);
         window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'html', payload: document.documentElement.outerHTML }));
       }
       setTimeout(extract, ${waitMs});
-      window.__annaPoll = setInterval(extract, 1000);
+      window.__searchPoll = setInterval(extract, 1000);
     })(); true;
   `
 

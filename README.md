@@ -36,7 +36,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for branch naming, commit message forma
 *   **Quick Rewind**: A dedicated button to rewind exactly **15 seconds** of reading time (dynamically calculated based on WPM) if you lose focus.
 
 ### Book Search & Import
-*   **Online Search**: Search Anna's Archive directly from the app by **title, author, language, format, and sort options**. The **mobile app** loads Anna's Archive in an in-app browser and imports user-selected EPUB/TXT downloads into its local library. The **web app** currently searches Z-Library through its backend.
+*   **Online Search**: Search Z-Library directly from the app by **title, author, language, format, and sort options**. The **mobile app** loads Z-Library in an in-app browser and imports user-selected EPUB/TXT downloads into its local library. The **web app** searches Z-Library through its backend.
 *   **On-Device File Parser**: Import local `.epub` and `.txt` files directly. The files are parsed entirely on-device (no servers required!).
 *   **Manual Text Entry**: Paste articles or custom text clips directly into the library.
 

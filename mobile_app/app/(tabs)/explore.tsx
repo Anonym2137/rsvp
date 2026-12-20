@@ -12,9 +12,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Search, BookOpen, Download, ChevronDown } from 'lucide-react-native';
 import { useTheme } from '../../hooks/useTheme';
 import { useLibrary } from '../../hooks/useLibrary';
-import { parseAnnaSearchResults, buildSearchUrl, buildBookUrl, ANNA_MIRRORS } from '../../services/annaSearch';
+import { parseZLibrarySearchResults, buildSearchUrl, buildBookUrl, ZLIBRARY_MIRRORS } from '../../services/zlibrarySearch';
 import { parseEpubFile, parsePlainText } from '../../services/epubParser';
-import AnnaWebViewBridge from '../../components/AnnaWebViewBridge';
+import SearchWebViewBridge from '../../components/SearchWebViewBridge';
 import DownloadWebViewModal from '../../components/DownloadWebViewModal';
 import * as db from '../../db/database';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -38,7 +38,7 @@ export default function ExploreScreen() {
 
   // WebView bridge state
   const [bridgeUrl, setBridgeUrl] = useState<string | null>(null);
-  // Which Anna's Archive mirror we're currently trying (index into ANNA_MIRRORS)
+  // Which Z-Library mirror we're currently trying (index into ZLIBRARY_MIRRORS)
   const [mirrorIdx, setMirrorIdx] = useState(0);
   const pendingQueryRef = useRef<string>('');
 
@@ -67,7 +67,7 @@ export default function ExploreScreen() {
     pendingQueryRef.current = trimmed;
 
     const timer = setTimeout(() => {
-      const url = buildSearchUrl(trimmed, selectedFormat, selectedLang, selectedSort, ANNA_MIRRORS[mirrorIdx]);
+      const url = buildSearchUrl(trimmed, selectedFormat, selectedLang, selectedSort, ZLIBRARY_MIRRORS[mirrorIdx]);
       setBridgeUrl(url);
     }, 600);
 
@@ -75,18 +75,18 @@ export default function ExploreScreen() {
   }, [query, selectedSort, selectedLang, selectedFormat, mirrorIdx]);
 
   const handleBridgeHtml = useCallback((html: string) => {
-    const results = parseAnnaSearchResults(html);
+    const results = parseZLibrarySearchResults(html);
     setSearchResults(results);
     setIsLoading(false);
     // Keep bridge mounted so cookies/clearance are preserved for next search
   }, []);
 
   const handleBridgeError = useCallback((msg: string) => {
-    console.warn('AnnaWebViewBridge error:', msg);
+    console.warn('SearchWebViewBridge error:', msg);
     // Try the next mirror if the current one failed to load.
     const next = mirrorIdx + 1;
-    if (next < ANNA_MIRRORS.length) {
-      console.warn(`Anna mirror ${ANNA_MIRRORS[mirrorIdx]} failed; trying ${ANNA_MIRRORS[next]}`);
+    if (next < ZLIBRARY_MIRRORS.length) {
+      console.warn(`Z-Library mirror ${ZLIBRARY_MIRRORS[mirrorIdx]} failed; trying ${ZLIBRARY_MIRRORS[next]}`);
       // Retrigger the same query against the next mirror.
       if (pendingQueryRef.current) {
         const url = buildSearchUrl(
@@ -94,7 +94,7 @@ export default function ExploreScreen() {
           selectedFormat,
           selectedLang,
           selectedSort,
-          ANNA_MIRRORS[next],
+          ZLIBRARY_MIRRORS[next],
         );
         setBridgeUrl(url);
       }
@@ -106,7 +106,7 @@ export default function ExploreScreen() {
         t('explore.unavailableBody'),
       );
     }
-    setIsLoading(next < ANNA_MIRRORS.length);
+    setIsLoading(next < ZLIBRARY_MIRRORS.length);
     setSearchResults([]);
   }, [mirrorIdx, selectedFormat, selectedLang, selectedSort, t]);
 
@@ -129,7 +129,7 @@ export default function ExploreScreen() {
 
   const handlePressResult = useCallback((book: SearchResult) => {
     downloadBookRef.current = book;
-    const bookUrl = buildBookUrl(book.id, ANNA_MIRRORS[mirrorIdx]);
+    const bookUrl = buildBookUrl(book.id, ZLIBRARY_MIRRORS[mirrorIdx]);
     setDownloadUrl(bookUrl);
   }, [mirrorIdx]);
 
@@ -211,7 +211,7 @@ export default function ExploreScreen() {
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.safeArea, { backgroundColor: colors.background }]}>
       {/* Invisible WebView bridge — resolves JS challenge */}
       {bridgeUrl && (
-        <AnnaWebViewBridge
+        <SearchWebViewBridge
           key={bridgeUrl}
           url={bridgeUrl}
           onHtml={handleBridgeHtml}

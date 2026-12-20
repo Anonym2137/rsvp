@@ -48,3 +48,7 @@ Signed universal `assembleRelease` build passes with the supplied existing relea
 ## Version 3.1.0 Android release
 
 EPUB chapter labels now ignore placeholder `<title>` values such as `unamed`, prefer real headings, and fall back to `Rozdział N`. Regression tests cover the placeholder, leading heading, heading-tag, and numbered fallback paths. TypeScript and all 33 mobile tests pass. Signed universal `assembleRelease` build passes with the existing release keystore. APK metadata is 3.1.0 / code 5; APK signature verification passes and the certificate matches the installed release. Download and checksum details are recorded in `docs/releases/v3.1.0.md` and published as GitHub release assets.
+
+## Version 3.2.0 Android release
+
+Mobile online search now uses Z-Library (`z-library.sk` with mirror fallback) instead of Anna's Archive. The search WebView bridge handles DiamWall/JS challenges, and the parser extracts `<z-bookcard>` results with mapped format, language, and sort filters. TypeScript and all 34 mobile tests pass. Signed universal `assembleRelease` build passes with the existing release keystore. APK metadata is 3.2.0 / code 6; APK signature verification passes and the certificate matches the installed release. Download and checksum details are recorded in `docs/releases/v3.2.0.md` and published as GitHub release assets.
