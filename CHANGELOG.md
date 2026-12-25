@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [4.0.0] - 2026-12-25
+
+### Added
+- New logo and app icon, also used for the splash screen, themed Android icon, favicons, and share card.
+- Night mode with dim amber text on black, an optional schedule, extra dimming, and a sleep timer that can return to where reading started.
+- System, Sepia, Rose, Black, Ocean, and Forest themes.
+- Stats for 7 days, 30 days, or 12 months: reading time, reading speed, key numbers, most-read books, and a reading calendar with streaks. Tap or drag across a chart to see a single day or month.
+- Library filters by reading status and rating, and sorting by date added, last read, title, author, progress, or rating.
+- Undo after resetting a book.
+
+### Changed
+- The reader hides its controls while playing; tap anywhere to pause. The screen stays on while reading.
+- "Words read" is now calculated from reading time and speed. The old total added up positions in the book and was far too high.
+- "Time today" on Home updates after each reading session and when the app is reopened.
+- Set Android app version to 4.0.0 and version code to 7.
+
+### Fixed
+- Possible crash at startup while the saved language was loading.
+
+---
+
 ## [3.2.0] - 2026-12-20
 
 ### Changed

@@ -52,3 +52,7 @@ EPUB chapter labels now ignore placeholder `<title>` values such as `unamed`, pr
 ## Version 3.2.0 Android release
 
 Mobile online search now uses Z-Library (`z-library.sk` with mirror fallback) instead of Anna's Archive. The search WebView bridge handles DiamWall/JS challenges, and the parser extracts `<z-bookcard>` results with mapped format, language, and sort filters. TypeScript and all 34 mobile tests pass. Signed universal `assembleRelease` build passes with the existing release keystore. APK metadata is 3.2.0 / code 6; APK signature verification passes and the certificate matches the installed release. Download and checksum details are recorded in `docs/releases/v3.2.0.md` and published as GitHub release assets.
+
+## Version 4.0.0 Android release
+
+Adds the logo and icon set, night mode, themes, Stats charts, and library filters. TypeScript and all 127 mobile tests pass. Signed universal `assembleRelease` build passes with the existing release keystore. APK metadata is 4.0.0 / code 7; APK signature verification passes and the certificate matches the previous release. A preview build of the same code was checked on Android x86_64; the signed APK was not installed during this release task. Download and checksum details are recorded in `docs/releases/v4.0.0.md` and published as GitHub release assets.
