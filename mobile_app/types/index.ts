@@ -52,6 +52,7 @@ export interface ReadingSession {
   bookId: number;
   durationSeconds: number;
   wpm: number;
+  /** Despite the name, the position in the book when the session ended. */
   wordsRead: number;
   createdAt: number;
 }
@@ -63,13 +64,4 @@ export interface SearchResult {
   author: string;
   cover: string | null;
   details: string | null;
-}
-
-/** Stats summary */
-export interface Stats {
-  totalMinutes: number;
-  maxWpm: number;
-  booksCount: number;
-  streak: number;
-  totalWordsRead: number;
 }

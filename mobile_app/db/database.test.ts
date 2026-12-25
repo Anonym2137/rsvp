@@ -35,6 +35,13 @@ describe('database (web branch)', () => {
     for (const k of Object.keys(store)) delete store[k];
   });
 
+  it('includes a session that is still being saved in the next query', async () => {
+    void db.insertSession(1, 300, 300, 1500);
+    expect(await db.getReadingSessions()).toHaveLength(1);
+    void db.insertSession(2, 300, 400, 1500);
+    expect((await db.getReadingSessions()).map(({ bookId, wpm }) => [bookId, wpm])).toEqual([[1, 300], [2, 400]]);
+  });
+
   it('marks isFinished on reaching 100% progress', async () => {
     const id = await db.insertBook('Kniha', 'Autor');
     await db.updateBookProgress(id, 100, 500);
@@ -72,15 +79,13 @@ describe('database (web branch)', () => {
     const book = await db.getBookById(id);
     expect(book?.isFinished).toBe(false);
   });
-  it('reads only recent sessions without modifying saved activity', async () => {
-    const now = Math.floor(Date.now() / 1000);
-    store['rsvp_web_sessions'] = JSON.stringify([
-      { createdAt: now, durationSeconds: 90 },
-      { createdAt: now - 10 * 86400, durationSeconds: 300 },
+  it('reads all sessions without modifying saved activity', async () => {
+    const saved = JSON.stringify([
+      { bookId: 1, wpm: 300, createdAt: 1000, durationSeconds: 90 },
+      { bookId: 1, wpm: 300, createdAt: 2000, durationSeconds: 300 },
     ]);
-    const saved = store['rsvp_web_sessions'];
-    expect(await db.getRecentReadingSessions()).toEqual([{ createdAt: now, durationSeconds: 90 }]);
+    store['rsvp_web_sessions'] = saved;
+    expect(await db.getReadingSessions()).toEqual(JSON.parse(saved));
     expect(store['rsvp_web_sessions']).toBe(saved);
   });
-
 });

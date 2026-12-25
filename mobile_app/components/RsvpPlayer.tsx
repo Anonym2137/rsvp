@@ -7,6 +7,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import Slider from '@react-native-community/slider';
 import { Play, Pause, RotateCcw } from 'lucide-react-native';
 import RsvpWord from './RsvpWord';
+import UndoRow from './UndoRow';
 import { useTheme } from '../hooks/useTheme';
 import { useTranslation } from 'react-i18next';
 import type { FormattedWord } from '../types';
@@ -18,6 +19,10 @@ interface Props {
   onSpeedChange: (v: number) => void;
   onToggle: () => void;
   onReset: () => void;
+  canUndoReset: boolean;
+  onUndoReset: () => void;
+  sleepPaused: boolean;
+  onUndoSleep: () => void;
 }
 
 export default function RsvpPlayer({
@@ -27,6 +32,10 @@ export default function RsvpPlayer({
   onSpeedChange,
   onToggle,
   onReset,
+  canUndoReset,
+  onUndoReset,
+  sleepPaused,
+  onUndoSleep,
 }: Props) {
   const { colors } = useTheme();
   const { t } = useTranslation();
@@ -87,6 +96,8 @@ export default function RsvpPlayer({
           <RotateCcw size={18} color={colors.foreground} />
         </Action>
       </View>
+      {canUndoReset && <UndoRow kind="reset" onUndo={onUndoReset} />}
+      {sleepPaused && !canUndoReset && <UndoRow kind="sleep" onUndo={onUndoSleep} />}
     </View>
   );
 }
@@ -136,6 +147,7 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     left: '50%',
+    marginLeft: -0.5,
     width: 1,
   },
   orpDot: {

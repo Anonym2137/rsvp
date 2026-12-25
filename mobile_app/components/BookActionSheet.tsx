@@ -107,7 +107,7 @@ export default function BookActionSheet({
                 onPress={() => setEditingRating(true)}
                 style={[styles.action, { backgroundColor: colors.surface3, borderColor: colors.border }]}
               >
-                <Star size={18} color={colors.foreground} fill={rating > 0 ? '#fbbf24' : 'transparent'} />
+                <Star size={18} color={colors.foreground} fill={rating > 0 ? colors.accentAmber : 'transparent'} />
                 <Text style={[styles.actionText, { color: colors.foreground }]}>{t('book.changeRating')}</Text>
               </Action>
 

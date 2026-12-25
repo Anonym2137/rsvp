@@ -6,7 +6,8 @@
 import { Platform } from 'react-native';
 import * as SQLite from 'expo-sqlite';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { Book, BookChapter, UserSettings, ReadingSession, Stats } from '../types';
+import type { Book, BookChapter, UserSettings, ReadingSession } from '../types';
+import type { SessionRecord } from '../utils/readingStats';
 
 const IS_WEB = Platform.OS === 'web';
 
@@ -372,7 +373,16 @@ export async function updateSettings(updates: Partial<Omit<UserSettings, 'id'>>)
 
 // ── Reading Sessions ───────────────────────────────────────────────
 
-export async function insertSession(bookId: number, durationSeconds: number, wpm: number, wordsRead: number): Promise<void> {
+// Sessions are saved while leaving a screen, just as the next one reads them.
+let pendingSession: Promise<unknown> = Promise.resolve();
+
+export function insertSession(bookId: number, durationSeconds: number, wpm: number, wordsRead: number): Promise<void> {
+  const save = pendingSession.then(() => writeSession(bookId, durationSeconds, wpm, wordsRead));
+  pendingSession = save.catch(() => {}); // the caller handles the error
+  return save;
+}
+
+async function writeSession(bookId: number, durationSeconds: number, wpm: number, wordsRead: number): Promise<void> {
   if (IS_WEB) {
     const list = await getWebStorage<ReadingSession[]>(WEB_SESSIONS_KEY, []);
     list.push({
@@ -394,119 +404,14 @@ export async function insertSession(bookId: number, durationSeconds: number, wpm
   );
 }
 
-export async function getStats(): Promise<Stats> {
-  if (IS_WEB) {
-    const sessions = await getWebStorage<ReadingSession[]>(WEB_SESSIONS_KEY, []);
-    const books = await getAllBooks();
-
-    const totalSeconds = sessions.reduce((acc, s) => acc + s.durationSeconds, 0);
-    const maxWpm = sessions.reduce((acc, s) => Math.max(acc, s.wpm), 0);
-    const totalWordsRead = sessions.reduce((acc, s) => acc + s.wordsRead, 0);
-
-    return {
-      totalMinutes: Math.round(totalSeconds / 60),
-      maxWpm,
-      booksCount: books.length,
-      streak: sessions.length > 0 ? 1 : 0,
-      totalWordsRead,
-    };
-  }
-
-  const db = await getDatabase();
-  if (!db) {
-    return { totalMinutes: 0, maxWpm: 0, booksCount: 0, streak: 0, totalWordsRead: 0 };
-  }
-
-  const session = await db.getFirstAsync<any>(`
-    SELECT
-      COALESCE(SUM(duration_seconds), 0) as total_seconds,
-      COALESCE(MAX(wpm), 0) as max_wpm,
-      COALESCE(SUM(words_read), 0) as total_words
-    FROM reading_sessions
-  `);
-
-  const bookCount = await db.getFirstAsync<any>('SELECT COUNT(DISTINCT id) as cnt FROM books');
-
-  const sessions = await db.getAllAsync<any>(
-    'SELECT created_at FROM reading_sessions ORDER BY created_at DESC'
-  );
-
-  let streak = 0;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  const seenDays = new Set(
-    (sessions || []).map((s: any) => {
-      const d = new Date(s.created_at * 1000);
-      d.setHours(0, 0, 0, 0);
-      return d.getTime();
-    })
-  );
-
-  for (let i = 0; i < 365; i++) {
-    const day = new Date(today);
-    day.setDate(today.getDate() - i);
-    if (seenDays.has(day.getTime())) {
-      streak++;
-    } else {
-      if (i > 0) break;
-    }
-  }
-
-  return {
-    totalMinutes: Math.round((session?.total_seconds ?? 0) / 60),
-    maxWpm: session?.max_wpm ?? 0,
-    booksCount: bookCount?.cnt ?? 0,
-    streak,
-    totalWordsRead: session?.total_words ?? 0,
-  };
-}
-
-// ── Rated books (ratings overview) ──────────────────────────────
-
-export interface RatedBook {
-  id: number;
-  title: string;
-  author: string;
-  cover: string | null;
-  rating: number;
-}
-
-export async function getRatedBooks(): Promise<RatedBook[]> {
-  if (IS_WEB) {
-    const books = await getAllBooks();
-    return books
-      .filter((b) => b.rating > 0)
-      .map((b) => ({ id: b.id, title: b.title, author: b.author, cover: b.cover, rating: b.rating }))
-      .sort((a, b) => b.rating - a.rating || a.title.localeCompare(b.title));
-  }
-  const db = await getDatabase();
-  if (!db) return [];
-  const rows = await db.getAllAsync<any>(
-    'SELECT id, title, author, cover, rating FROM books WHERE rating > 0 ORDER BY rating DESC, title ASC'
-  );
-  return rows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    author: row.author,
-    cover: row.cover,
-    rating: row.rating ?? 0,
-  }));
-}
-
 // Additive, read-only query; existing session storage and schemas stay unchanged.
-export async function getRecentReadingSessions(): Promise<{ createdAt: number; durationSeconds: number }[]> {
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - 6);
-  if (IS_WEB) {
-    const sessions = await getWebStorage<ReadingSession[]>(WEB_SESSIONS_KEY, []);
-    return sessions.filter(session => session.createdAt >= start.getTime() / 1000);
-  }
+export async function getReadingSessions(): Promise<SessionRecord[]> {
+  await pendingSession;
+  if (IS_WEB) return getWebStorage<ReadingSession[]>(WEB_SESSIONS_KEY, []);
   const database = await getDatabase();
   if (!database) return [];
-  return database.getAllAsync<{ createdAt: number; durationSeconds: number }>(
-    'SELECT created_at AS createdAt, duration_seconds AS durationSeconds FROM reading_sessions WHERE created_at >= ?',
-    [Math.floor(start.getTime() / 1000)]
+  return database.getAllAsync<SessionRecord>(
+    `SELECT book_id AS bookId, duration_seconds AS durationSeconds, wpm, created_at AS createdAt
+     FROM reading_sessions ORDER BY created_at`
   );
 }

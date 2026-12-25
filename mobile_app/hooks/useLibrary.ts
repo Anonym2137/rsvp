@@ -3,17 +3,21 @@
  * All data is stored locally in expo-sqlite.
  */
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useFocusEffect } from 'expo-router';
 import type { Book, BookChapter, UserSettings } from '../types';
 import * as db from '../db/database';
+
+const NO_CHAPTERS: BookChapter[] = [];
 
 export function useLibrary() {
   const [books, setBooks] = useState<Book[]>([]);
   const [settings, setSettings] = useState<UserSettings | null>(null);
-  const [chapters, setChapters] = useState<BookChapter[]>([]);
+  const [loaded, setLoaded] = useState<{ bookId: number | null; chapters: BookChapter[] }>({ bookId: null, chapters: NO_CHAPTERS });
   const [isLoadingChapters, setIsLoadingChapters] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [syncToken, setSyncToken] = useState(0);
 
-  // ── Load books and settings on mount ─────────────────────────────
+  // ── Load books and settings ──────────────────────────────────────
   const refreshBooks = useCallback(async () => {
     try {
       const allBooks = await db.getAllBooks();
@@ -32,9 +36,21 @@ export function useLibrary() {
     }
   }, []);
 
-  useEffect(() => {
-    Promise.all([refreshBooks(), refreshSettings()]).finally(() => setIsLoading(false));
-  }, [refreshBooks, refreshSettings]);
+  // Tabs stay mounted, so reload on every focus to pick up changes made on other
+  // screens. One batched update keeps the book, its position and syncToken in step.
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    Promise.all([db.getAllBooks(), db.getSettings()])
+      .then(([allBooks, savedSettings]) => {
+        if (!active) return;
+        setBooks(allBooks);
+        setSettings(savedSettings);
+        setSyncToken((token) => token + 1);
+      })
+      .catch((e) => console.error('Failed to load library:', e))
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
+  }, []));
 
   // ── Current book ─────────────────────────────────────────────────
   const currentBook = useMemo(() => {
@@ -45,23 +61,24 @@ export function useLibrary() {
     return books[0];
   }, [books, settings?.currentBookId]);
 
+  // Never pair one book's saved position with another book's text.
+  const chapters = currentBook && loaded.bookId === currentBook.id ? loaded.chapters : NO_CHAPTERS;
+
   // ── Load chapters when current book changes ──────────────────────
   useEffect(() => {
-    if (!currentBook) {
-      setChapters([]);
-      return;
-    }
+    if (!currentBook) return;
+    const bookId = currentBook.id;
 
     let cancelled = false;
     setIsLoadingChapters(true);
 
-    db.getChapters(currentBook.id)
+    db.getChapters(bookId)
       .then((chs) => {
-        if (!cancelled) setChapters(chs);
+        if (!cancelled) setLoaded({ bookId, chapters: chs });
       })
       .catch((e) => {
         console.error('Failed to load chapters:', e);
-        if (!cancelled) setChapters([]);
+        if (!cancelled) setLoaded({ bookId, chapters: NO_CHAPTERS });
       })
       .finally(() => {
         if (!cancelled) setIsLoadingChapters(false);
@@ -79,15 +96,15 @@ export function useLibrary() {
   // ── Actions ──────────────────────────────────────────────────────
   const selectBook = useCallback(async (id: number) => {
     await db.updateSettings({ currentBookId: id });
-    await refreshSettings();
     // Load chapters for the new book
     setIsLoadingChapters(true);
+    await refreshSettings();
     try {
       const chs = await db.getChapters(id);
-      setChapters(chs);
+      setLoaded({ bookId: id, chapters: chs });
     } catch (e) {
       console.error('Failed to load chapters:', e);
-      setChapters([]);
+      setLoaded({ bookId: id, chapters: NO_CHAPTERS });
     } finally {
       setIsLoadingChapters(false);
     }
@@ -116,6 +133,7 @@ export function useLibrary() {
     isLoading,
     isLoadingChapters,
     settings,
+    syncToken,
     selectBook,
     updateProgress,
     refreshBooks,

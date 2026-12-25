@@ -39,7 +39,9 @@ export default function CompletionCelebration({
   onClose,
 }: Props) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, nightActive } = useTheme();
+  const shareBg = nightActive ? colors.primary : '#E1306C';
+  const shareFg = nightActive ? colors.primaryFg : '#ffffff';
 
   const [rating, setRating] = useState(initialRating);
   const [shareOpen, setShareOpen] = useState(false);
@@ -94,11 +96,11 @@ export default function CompletionCelebration({
               style={[
                 styles.actionBtn,
                 styles.shareBtn,
-                { backgroundColor: '#E1306C' },
+                { backgroundColor: shareBg },
               ]}
             >
-                <Share2 size={16} color="#ffffff" />
-                <Text style={[styles.actionText, { color: '#ffffff' }]}>
+                <Share2 size={16} color={shareFg} />
+                <Text style={[styles.actionText, { color: shareFg }]}>
                   {t('completion.shareStory')}
                 </Text>
               </Action>

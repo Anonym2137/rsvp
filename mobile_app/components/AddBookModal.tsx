@@ -15,6 +15,7 @@ import { useRouter } from 'expo-router';
 import { X, Search, Type, Upload } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../hooks/useTheme';
+import NightDim from './NightDim';
 import { parseEpubFile, parsePlainText } from '../services/epubParser';
 import * as db from '../db/database';
 interface Props {
@@ -209,6 +210,7 @@ export default function AddBookModal({ visible, onClose, onAdded }: Props) {
           </ScrollView>
         )}
       </KeyboardAvoidingView>
+      <NightDim />
       </SafeAreaView>
     </Modal>
   );

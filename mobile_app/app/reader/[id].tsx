@@ -1,13 +1,13 @@
 import StateAnimation from '../../components/StateAnimation';
 import { Action } from '../../components/DesignSystem';
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import {
   View, Text, ScrollView, StyleSheet, Switch,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Slider from '@react-native-community/slider';
-import { ArrowLeft, Play, Pause, RotateCcw, Rewind } from 'lucide-react-native';
+import { ArrowLeft, Play, Pause, RotateCcw, Rewind, Moon } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { type ThemeColors } from '../../constants/theme';
 import { useTheme } from '../../hooks/useTheme';
@@ -15,16 +15,20 @@ import { useLibrary } from '../../hooks/useLibrary';
 import { useRsvp } from '../../hooks/useRsvp';
 import * as db from '../../db/database';
 import RsvpWord from '../../components/RsvpWord';
+import UndoRow from '../../components/UndoRow';
+import FadeWhile from '../../components/FadeWhile';
+import PauseOverlay from '../../components/PauseOverlay';
+import NightDim from '../../components/NightDim';
 import CompletionCelebration from '../../components/CompletionCelebration';
 
 export default function ReaderScreen() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, isDark, night, nightActive, toggleNight } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const router = useRouter();
   const params = useLocalSearchParams<{ id: string }>();
 
-  const { currentBook, chapters, isLoadingChapters, updateProgress, settings } = useLibrary();
+  const { currentBook, chapters, isLoadingChapters, updateProgress, settings, syncToken } = useLibrary();
 
   const handleRate = (rating: number) => {
     if (currentBook) {
@@ -38,10 +42,18 @@ export default function ReaderScreen() {
     currentText: chapters.map((c) => c.content).join(' '),
     currentBookId: currentBook?.id ?? null,
     initialWordIndex: currentBook?.wordIndex ?? 0,
+    syncToken,
     initialSpeed: settings?.readingSpeed ?? 300,
     initialShowFixation: settings?.showFixation ?? true,
+    sleepMinutes: nightActive ? night.sleepMinutes : 0,
     onProgressUpdate: updateProgress,
   });
+
+  // On short windows the word may be scrolled away, and the pause overlay blocks scrolling.
+  const mainScrollRef = useRef<ScrollView>(null);
+  useEffect(() => {
+    if (rsvp.isPlaying) mainScrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [rsvp.isPlaying]);
 
   // Calculate chapter word offsets
   const chapterWordOffsets = useMemo(() => {
@@ -66,7 +78,7 @@ export default function ReaderScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
       {/* Header */}
-      <View style={styles.header}>
+      <FadeWhile hidden={rsvp.isPlaying} style={styles.header}>
         <Action
           accessibilityLabel={t('accessibility.back')} onPress={() => router.back()}
           style={styles.backBtn}
@@ -82,7 +94,16 @@ export default function ReaderScreen() {
           </Text>
         </View>
         <Text style={styles.progressPct}>{Math.round(rsvp.progress)}%</Text>
-      </View>
+        <Action
+          accessibilityLabel={t('reader.nightMode')}
+          accessibilityState={{ selected: nightActive }}
+          aria-pressed={nightActive}
+          onPress={toggleNight}
+          style={[styles.backBtn, nightActive && { backgroundColor: colors.primary }]}
+        >
+          <Moon size={20} color={nightActive ? colors.primaryFg : colors.mutedFg} />
+        </Action>
+      </FadeWhile>
 
       {isLoadingChapters ? (
         <View style={styles.loadingCenter}>
@@ -93,7 +114,7 @@ export default function ReaderScreen() {
         <View style={styles.content}>
           {/* Chapter selector */}
           {chapters.length > 0 && (
-            <View style={styles.chaptersBar}>
+            <FadeWhile hidden={rsvp.isPlaying} style={styles.chaptersBar}>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chaptersList}>
                 {chapters.map((ch, idx) => {
                   const isActive = idx === currentChapterIndex;
@@ -113,13 +134,13 @@ export default function ReaderScreen() {
                   );
                 })}
               </ScrollView>
-            </View>
+            </FadeWhile>
           )}
 
           {/* RSVP Reader Main Area */}
-          <ScrollView contentContainerStyle={styles.mainArea}>
+          <ScrollView ref={mainScrollRef} contentContainerStyle={styles.mainArea}>
             {/* Progress bar info */}
-            <View style={styles.progressInfoWrap}>
+            <FadeWhile hidden={rsvp.isPlaying} style={styles.progressInfoWrap}>
               <View style={styles.progressInfoRow}>
                 <Text style={styles.wordCounter}>
                   {t('reader.word', { current: Math.min(rsvp.wordIndex + 1, rsvp.words.length), total: rsvp.words.length })}
@@ -129,10 +150,10 @@ export default function ReaderScreen() {
               <View style={styles.progressTrack}>
                 <View style={[styles.progressFill, { width: `${rsvp.progress}%` }]} />
               </View>
-            </View>
+            </FadeWhile>
 
             {/* RSVP Word Display Box */}
-            <View style={styles.wordDisplayWindow}>
+            <View style={[styles.wordDisplayWindow, rsvp.isPlaying && styles.wordDisplayReading]}>
               {rsvp.showFixation && <View style={styles.orpGuideLine} />}
               {rsvp.showFixation && <View style={[styles.orpDot, styles.orpDotTop]} />}
               {rsvp.showFixation && <View style={[styles.orpDot, styles.orpDotBottom]} />}
@@ -140,67 +161,78 @@ export default function ReaderScreen() {
               <RsvpWord word={rsvp.formattedWord} fontSize={32} />
             </View>
 
-            {/* Speed slider */}
-            <View style={styles.sliderWrap}>
-              <View style={styles.sliderHeader}>
-                <Text style={styles.sliderLabel}>{t('reader.speed')}</Text>
-                <Text style={styles.sliderValue}>{rsvp.speed} {t('stats.unit.wpm')}</Text>
+            <FadeWhile hidden={rsvp.isPlaying} style={styles.controls}>
+              {/* Speed slider */}
+              <View style={styles.sliderWrap}>
+                <View style={styles.sliderHeader}>
+                  <Text style={styles.sliderLabel}>{t('reader.speed')}</Text>
+                  <Text style={styles.sliderValue}>{rsvp.speed} {t('stats.unit.wpm')}</Text>
+                </View>
+                <Slider
+                  value={rsvp.speed}
+                  minimumValue={100}
+                  maximumValue={1000}
+                  step={25}
+                  onValueChange={rsvp.setSpeed}
+                  minimumTrackTintColor={colors.primary}
+                  maximumTrackTintColor={colors.surface3}
+                  thumbTintColor={colors.primary}
+                  style={styles.slider}
+                />
               </View>
-              <Slider
-                value={rsvp.speed}
-                minimumValue={100}
-                maximumValue={1000}
-                step={25}
-                onValueChange={rsvp.setSpeed}
-                minimumTrackTintColor={colors.primary}
-                maximumTrackTintColor={colors.surface3}
-                thumbTintColor={colors.primary}
-                style={styles.slider}
-              />
-            </View>
 
-            {/* Play/Pause/Reset Controls */}
-            <View style={styles.controlsRow}>
-              <Action
-                onPress={rsvp.rewind}
-                style={styles.rewindBtn}
-              >
-                <Rewind size={18} color={colors.foreground} fill={colors.foreground} />
-                <Text style={styles.rewindBtnText}>{t('reader.rewind')}</Text>
-              </Action>
+              {/* Play/Pause/Reset Controls */}
+              <View style={styles.controlsRow}>
+                <Action
+                  onPress={rsvp.rewind}
+                  style={styles.rewindBtn}
+                >
+                  <Rewind size={18} color={colors.foreground} fill={colors.foreground} />
+                  <Text style={styles.rewindBtnText}>{t('reader.rewind')}</Text>
+                </Action>
 
-              <Action
-                onPress={rsvp.toggle}
-                style={styles.playBtn}
-              >
-                {rsvp.isPlaying ? (
-                  <Pause size={20} color={colors.primaryFg} fill={colors.primaryFg} />
-                ) : (
-                  <Play size={20} color={colors.primaryFg} fill={colors.primaryFg} />
-                )}
-                <Text style={styles.playBtnText}>{rsvp.isPlaying ? t('reader.pause') : t('reader.play')}</Text>
-              </Action>
+                <Action
+                  onPress={rsvp.toggle}
+                  style={styles.playBtn}
+                >
+                  {rsvp.isPlaying ? (
+                    <Pause size={20} color={colors.primaryFg} fill={colors.primaryFg} />
+                  ) : (
+                    <Play size={20} color={colors.primaryFg} fill={colors.primaryFg} />
+                  )}
+                  <Text style={styles.playBtnText}>{rsvp.isPlaying ? t('reader.pause') : t('reader.play')}</Text>
+                </Action>
 
-              <Action
-                accessibilityLabel={t('rsvpPlayer.reset')} onPress={rsvp.reset}
-                style={styles.resetBtn}
-              >
-                <RotateCcw size={20} color={colors.foreground} />
-              </Action>
-            </View>
+                <Action
+                  accessibilityLabel={t('rsvpPlayer.reset')} onPress={rsvp.reset}
+                  style={styles.resetBtn}
+                >
+                  <RotateCcw size={20} color={colors.foreground} />
+                </Action>
+              </View>
 
-            {/* Fixation point toggle */}
-            <View style={styles.fixationRow}>
-              <Text style={styles.fixationLabel}>{t('reader.fixation')}</Text>
-              <Switch value={rsvp.showFixation}
-                accessibilityLabel={t('reader.fixation')}
-                onValueChange={rsvp.setShowFixation}
-                trackColor={{ false: colors.surface3, true: colors.primary }}
-                thumbColor={colors.primaryFg} />
-            </View>
+              {/* Fixation point toggle */}
+              <View style={styles.fixationRow}>
+                <Text style={styles.fixationLabel}>{t('reader.fixation')}</Text>
+                <Switch value={rsvp.showFixation}
+                  accessibilityLabel={t('reader.fixation')}
+                  onValueChange={rsvp.setShowFixation}
+                  trackColor={{ false: colors.surface3, true: colors.primary }}
+                  thumbColor={isDark ? colors.foreground : colors.surface} />
+              </View>
+
+              {/* Fixed height, so the word does not move when the undo row goes away mid-reading */}
+              <View style={styles.undoSlot}>
+                {rsvp.canUndoReset
+                  ? <UndoRow kind="reset" onUndo={rsvp.undoReset} />
+                  : rsvp.sleepPaused && <UndoRow kind="sleep" onUndo={rsvp.undoSleep} />}
+              </View>
+            </FadeWhile>
           </ScrollView>
         </View>
       )}
+
+      {rsvp.isPlaying && <PauseOverlay onPause={rsvp.pause} />}
 
       <CompletionCelebration
         visible={rsvp.isFinished}
@@ -213,6 +245,7 @@ export default function ReaderScreen() {
         onRestart={rsvp.restart}
         onClose={rsvp.dismissFinish}
       />
+      <NightDim />
     </SafeAreaView>
   );
 }
@@ -333,11 +366,21 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     position: 'relative',
     overflow: 'hidden',
   },
+  wordDisplayReading: {
+    backgroundColor: 'transparent',
+    borderColor: 'transparent',
+  },
+  controls: {
+    width: '100%',
+    alignItems: 'center',
+    gap: 24,
+  },
   orpGuideLine: {
     position: 'absolute',
     top: 0,
     bottom: 0,
     left: '50%',
+    marginLeft: -0.5,
     width: 1,
     backgroundColor: colors.primaryMuted,
   },
@@ -427,6 +470,11 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+  },
+  undoSlot: {
+    width: '100%',
+    maxWidth: 340,
+    minHeight: 44,
   },
   fixationLabel: {
     color: colors.mutedFg,

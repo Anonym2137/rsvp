@@ -1,7 +1,7 @@
 import { Design } from '../../constants/theme';
 import StateAnimation from '../../components/StateAnimation';
 import { ScreenHeader, StatusBadge, Action, Surface } from '../../components/DesignSystem';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   View, Text, ScrollView, Image, StyleSheet, RefreshControl,
 } from 'react-native';
@@ -11,35 +11,37 @@ import { Settings2, Timer, Gauge, BookOpen, Search, Zap, Maximize2 } from 'lucid
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../hooks/useTheme';
 import { useLibrary } from '../../hooks/useLibrary';
+import { useFreshData } from '../../hooks/useFreshData';
 import { useRsvp } from '../../hooks/useRsvp';
 import RsvpPlayer from '../../components/RsvpPlayer';
 import ProgressBar from '../../components/ProgressBar';
 import AddBookModal from '../../components/AddBookModal';
+import { todayMinutes } from '../../utils/readingStats';
 import * as db from '../../db/database';
-import type { Stats } from '../../types';
 
 export default function HomeScreen() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, night, nightActive } = useTheme();
   const router = useRouter();
-  const { books, currentBook, currentText, settings, selectBook, updateProgress, refreshBooks } = useLibrary();
+  const { books, currentBook, currentText, settings, syncToken, selectBook, updateProgress, refreshBooks } = useLibrary();
 
-  const [stats, setStats] = useState<Stats>({ totalMinutes: 0, maxWpm: 0, booksCount: 0, streak: 0, totalWordsRead: 0 });
+  const [summary, setSummary] = useState({ todayMinutes: 0, maxWpm: 0 });
   const [refreshing, setRefreshing] = useState(false);
   const [addModalVisible, setAddModalVisible] = useState(false);
 
   const loadStats = useCallback(async () => {
     try {
-      const s = await db.getStats();
-      setStats(s);
+      const sessions = await db.getReadingSessions();
+      setSummary({
+        todayMinutes: todayMinutes(sessions),
+        maxWpm: sessions.reduce((max, session) => Math.max(max, session.wpm), 0),
+      });
     } catch (e) {
       console.error('Failed to load stats:', e);
     }
   }, []);
 
-  useEffect(() => {
-    loadStats();
-  }, [loadStats]);
+  useFreshData(loadStats);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -51,10 +53,15 @@ export default function HomeScreen() {
     currentText,
     currentBookId: currentBook?.id ?? null,
     initialWordIndex: currentBook?.wordIndex ?? 0,
+    syncToken,
     initialSpeed: settings?.readingSpeed ?? 300,
     initialShowFixation: settings?.showFixation ?? true,
+    sleepMinutes: nightActive ? night.sleepMinutes : 0,
     onProgressUpdate: updateProgress,
   });
+
+  // Count what was just read in the player on this screen.
+  useEffect(() => { if (!rsvp.isPlaying) void loadStats(); }, [rsvp.isPlaying, loadStats]);
 
   const recommended = (books ?? []).filter((b) => !currentBook || b.id !== currentBook.id).slice(0, 5);
 
@@ -79,7 +86,7 @@ export default function HomeScreen() {
               </View>
             </View>
             <Text style={[styles.statBoxVal, { color: colors.foreground }]}>
-              {stats.totalMinutes} <Text style={[styles.statBoxUnit, { color: colors.mutedFg }]}>{t('stats.unit.min')}</Text>
+              {summary.todayMinutes} <Text style={[styles.statBoxUnit, { color: colors.mutedFg }]}>{t('stats.unit.min')}</Text>
             </Text>
           </Surface>
 
@@ -91,7 +98,7 @@ export default function HomeScreen() {
               </View>
             </View>
             <Text style={[styles.statBoxVal, { color: colors.foreground }]}>
-              {stats.maxWpm} <Text style={[styles.statBoxUnit, { color: colors.mutedFg }]}>{t('stats.unit.wpm')}</Text>
+              {summary.maxWpm} <Text style={[styles.statBoxUnit, { color: colors.mutedFg }]}>{t('stats.unit.wpm')}</Text>
             </Text>
           </Surface>
         </View>
@@ -158,6 +165,10 @@ export default function HomeScreen() {
                   onSpeedChange={rsvp.setSpeed}
                   onToggle={rsvp.toggle}
                   onReset={rsvp.reset}
+                  canUndoReset={rsvp.canUndoReset}
+                  onUndoReset={rsvp.undoReset}
+                  sleepPaused={rsvp.sleepPaused}
+                  onUndoSleep={rsvp.undoSleep}
                 />
               </View>
 

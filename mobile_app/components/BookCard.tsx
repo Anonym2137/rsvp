@@ -12,6 +12,7 @@ import ProgressBar from './ProgressBar';
 import { useTheme } from '../hooks/useTheme';
 import { useTranslation } from 'react-i18next';
 import type { Book } from '../types';
+import { bookStatus } from '../utils/bookFilter';
 
 interface Props {
   book: Book;
@@ -71,7 +72,7 @@ export default function BookCard({ book, onSelect, onOpenActions }: Props) {
           <View style={styles.progressContainer}>
             <View style={styles.progressRow}>
               <Text style={[styles.progressLabel, { color: colors.mutedFg }]}>
-                {rated ? `${t('library.completed')} · ${book.rating}/5` : t('library.completed')}
+                {t(`library.statuses.${bookStatus(book)}`)}{rated ? ` · ${book.rating}/5` : ''}
               </Text>
               <Text style={[styles.progressValue, { color: colors.foreground }]}>
                 {book.progress}%

@@ -13,7 +13,7 @@ const sources = {
 export default function StateAnimation({ kind, visible = true, size = 112 }: {
   kind: keyof typeof sources; visible?: boolean; size?: number;
 }) {
-  const { colors } = useTheme();
+  const { colors, nightActive } = useTheme();
   const [focused, setFocused] = useState(false);
   useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
   const ref = useRef<LottieView>(null);
@@ -28,7 +28,9 @@ export default function StateAnimation({ kind, visible = true, size = 112 }: {
     const state = AppState.addEventListener('change', value => setActive(value === 'active'));
     return () => { mounted = false; motion.remove(); state.remove(); };
   }, []);
-  const playing = visible && focused && active && !reduced && !failed;
+  // The animations have fixed bright colours, so night mode shows the icon instead.
+  const still = reduced || failed || nightActive;
+  const playing = visible && focused && active && !still;
   useEffect(() => {
     if (playing) ref.current?.play(); else ref.current?.pause();
   }, [playing]);
@@ -37,7 +39,7 @@ export default function StateAnimation({ kind, visible = true, size = 112 }: {
   return (
     <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      {reduced || failed ? <Icon size={size * .55} color={colors.primary} /> :
+      {still ? <Icon size={size * .55} color={colors.primary} /> :
         <LottieView ref={ref} source={sources[kind]} autoPlay={playing} loop={kind !== 'completion'}
           onAnimationFailure={() => setFailed(true)} onAnimationLoaded={() => { if (playing) ref.current?.play(); }}
           style={{ width: size, height: size }} webStyle={{ width: size, height: size }} />}

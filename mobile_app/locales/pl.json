@@ -17,8 +17,31 @@
     "title": "Ustawienia",
     "subtitle": "Dostosuj aplikację do swoich potrzeb.",
     "appearance": "Wygląd",
-    "dark": "Ciemny",
-    "light": "Jasny",
+    "themes": {
+      "system": "Systemowy",
+      "light": "Jasny",
+      "sepia": "Sepia",
+      "rose": "Różany",
+      "dark": "Ciemny",
+      "black": "Czarny",
+      "ocean": "Ocean",
+      "forest": "Leśny"
+    },
+    "nightOverridesTheme": "Tryb nocny jest włączony, więc jego kolory zastępują wybrany motyw.",
+    "nightMode": "Tryb nocny",
+    "nightDesc": "Przygaszony bursztynowy tekst na czerni, prawie bez niebieskiego światła — do czytania przed snem.",
+    "nightModes": {
+      "off": "Wył.",
+      "on": "Wł.",
+      "auto": "Auto"
+    },
+    "nightFrom": "Od",
+    "nightTo": "Do",
+    "hourEarlier": "{{label}}: godzinę wcześniej",
+    "hourLater": "{{label}}: godzinę później",
+    "nightDim": "Dodatkowe przyciemnienie",
+    "sleepTimer": "Wyłącznik czasowy",
+    "sleepTimerDesc": "Wstrzymuje czytanie na wypadek zaśnięcia. Możesz potem wrócić do miejsca, od którego zaczęło się czytanie.",
     "language": "Język",
     "languageDesc": "Język wyświetlania aplikacji",
     "rsvpReading": "Czytanie RSVP",
@@ -48,18 +71,45 @@
   "library": {
     "title": "Biblioteka",
     "searchPlaceholder": "Szukaj w bibliotece…",
-    "noResults": "Brak wyników",
     "noResultsDesc": "Nie znaleziono \"{{query}}\"",
     "empty": "Biblioteka jest pusta",
     "emptyDesc": "Dodaj pierwszą książkę, aby zacząć.",
     "discoverBooks": "Odkryj książki",
     "deleteTitle": "Usuń książkę",
     "deleteBody": "Czy na pewno chcesz usunąć tę książkę ze swojej biblioteki?",
-    "completed": "Ukończono",
-    "book_one": "książka",
-    "book_other": "książek",
     "delete": "Usuń",
-    "readBook": "Czytaj {{title}}"
+    "readBook": "Czytaj {{title}}",
+    "filter": "Sortuj i filtruj",
+    "clearFilters": "Wyczyść filtry",
+    "filterEmpty": "Brak pasujących książek",
+    "filterEmptyDesc": "Zmień filtry albo wyczyść je, aby zobaczyć wszystkie książki.",
+    "shownOf": "Książki: {{shown}} z {{total}}",
+    "status": "Stan czytania",
+    "statuses": {
+      "all": "Wszystkie",
+      "reading": "Czytane",
+      "unread": "Nierozpoczęte",
+      "finished": "Ukończone"
+    },
+    "sort": "Sortuj według",
+    "sorts": {
+      "added": "Ostatnio dodane",
+      "recent": "Ostatnio czytane",
+      "title": "Tytuł",
+      "author": "Autor",
+      "progress": "Postęp",
+      "rating": "Ocena"
+    },
+    "rating": "Ocena",
+    "ratings": {
+      "any": "Dowolna",
+      "none": "Bez oceny",
+      "spoken5": "5 gwiazdek",
+      "spoken4": "Co najmniej 4 gwiazdki",
+      "spoken3": "Co najmniej 3 gwiazdki"
+    },
+    "oneBook": "{{number}} książka",
+    "bookCount": "Książki: {{number}}"
   },
   "explore": {
     "title": "Eksploruj",
@@ -111,25 +161,49 @@
   "stats": {
     "title": "Statystyki",
     "subtitle": "Twój postęp w czytaniu.",
-    "totalTime": "Łączny czas",
-    "maxSpeed": "Maks. Prędkość",
-    "books": "Książki",
-    "streak": "Seria dni",
+    "words": "Przeczytane słowa",
+    "period": "Okres",
+    "ranges": {
+      "week": "7 dni",
+      "month": "30 dni",
+      "year": "12 mies."
+    },
+    "readingTime": "Czas czytania",
+    "dailyAverage": "Średnio dziennie: {{time}}",
+    "monthlyAverage": "Średnio miesięcznie: {{time}}",
+    "moreThan": "{{time}} więcej niż w {{period}}",
+    "lessThan": "{{time}} mniej niż w {{period}}",
+    "previous": {
+      "week": "poprzednich 7 dniach",
+      "month": "poprzednich 30 dniach",
+      "year": "poprzednich 12 miesiącach"
+    },
+    "emptyPeriod": "W tym okresie nie było czytania.",
+    "noReading": "Bez czytania",
+    "activeDays": "Dni z czytaniem",
+    "speed": "Prędkość czytania",
+    "averageSpeed": "Średnia prędkość",
+    "topSpeed": "Maks. prędkość",
+    "topBooks": "Najdłużej czytane",
+    "removedBooks": "Książki usunięte z biblioteki",
+    "calendar": "Kalendarz czytania",
+    "calendarSummary": "Dni z czytaniem: {{count}} z ostatnich {{total}}.",
+    "currentStreak": "Obecna seria",
+    "longestStreak": "Najdłuższa seria",
+    "legend": "Kolory od braku czytania do co najmniej {{minutes}} minut",
     "ratings": "Oceny",
-    "noRatings": "Nie oceniłeś jeszcze żadnej książki. Oceń książkę po jej ukończeniu, aby pojawiła się tutaj.",
+    "noRatings": "Nie masz jeszcze ocenionych książek. Oceń książkę po jej ukończeniu, aby pojawiła się tutaj.",
     "noData": "Brak danych",
     "noDataDesc": "Zacznij czytać, aby zobaczyć swoje statystyki.",
     "unit": {
       "min": "min",
+      "h": "h",
       "wpm": "WPM",
-      "pcs": "szt.",
+      "day": "dzień",
       "days": "dni"
     },
-    "activity": "Ten tydzień",
-    "activitySummary": "{{minutes}} min czytania w ostatnich 7 dniach",
-    "activityDay": "{{day}}: {{minutes}} min",
-    "words": "Przeczytane słowa",
-    "weekEmpty": "Twoja kolejna sesja czytania pojawi się tutaj."
+    "loadError": "Nie udało się wczytać statystyk.",
+    "retry": "Spróbuj ponownie"
   },
   "reader": {
     "loading": "Ładowanie rozdziałów…",
@@ -142,7 +216,11 @@
     "rsvpWindow": "Okno RSVP",
     "noBook": "Brak książki",
     "loadingChapters": "Ładowanie rozdziałów…",
-    "rewind": "-15s"
+    "rewind": "-15s",
+    "tapToPause": "Dotknij ekranu, aby wstrzymać",
+    "sleepPaused": "Wstrzymane przez wyłącznik czasowy",
+    "sleepUndo": "Wróć do miejsca",
+    "nightMode": "Tryb nocny"
   },
   "completion": {
     "title": "Ukończono!",
@@ -195,6 +273,8 @@
     "play": "Rozpocznij RSVP",
     "pause": "Wstrzymaj",
     "reset": "Zresetuj RSVP",
+    "resetDone": "Wrócono na początek",
+    "undoReset": "Cofnij",
     "readingSpeed": "Prędkość czytania"
   },
   "book": {
@@ -218,7 +298,8 @@
   },
   "accessibility": {
     "back": "Wstecz",
-    "rating": "Oceń na {{value}} z {{max}} gwiazdek"
+    "rating": "Oceń na {{value}} z {{max}} gwiazdek",
+    "ratingValue": "Ocena: {{value}} z {{max}}"
   },
   "shareCard": {
     "completed": "PRZECZYTANE"

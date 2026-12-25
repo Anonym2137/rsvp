@@ -6,15 +6,17 @@ import appConfig from '../../app.json';
 import { View, Text, ScrollView,  Switch, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Slider from '@react-native-community/slider';
-import { Moon, Sun, Gauge, Eye, Info, Zap, Languages } from 'lucide-react-native';
+import { Gauge, Eye, Info, Zap, Languages } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../hooks/useTheme';
+import ThemePicker from '../../components/ThemePicker';
+import NightModeSettings from '../../components/NightModeSettings';
 import { useLibrary } from '../../hooks/useLibrary';
 import * as db from '../../db/database';
 
 export default function SettingsScreen() {
   const { t, i18n } = useTranslation();
-  const { theme, colors, setTheme } = useTheme();
+  const { colors, isDark } = useTheme();
   const { settings, refreshSettings } = useLibrary();
 
   const speed = settings?.readingSpeed ?? 300;
@@ -43,55 +45,13 @@ export default function SettingsScreen() {
         {/* Appearance (Theme) */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.mutedFg }]}>{t('settings.appearance').toUpperCase()}</Text>
-          <View style={styles.themeRow}>
-            {/* Dark option */}
-            <Action
-              onPress={() => setTheme('dark')}
-              style={[
-                styles.themeCard,
-                {
-                  backgroundColor: theme === 'dark' ? colors.primaryMuted : colors.surface,
-                  borderColor: theme === 'dark' ? colors.primary : colors.border,
-                },
-              ]}
-            >
-              <View style={[styles.themePreviewDark, { borderColor: colors.border }]}>
-                <View style={styles.previewLine1} />
-                <View style={styles.previewLine2} />
-                <View style={styles.previewLine3} />
-                <View style={[styles.previewPill, { backgroundColor: colors.primary }]} />
-              </View>
-              <View style={styles.themeLabelRow}>
-                <Moon size={16} color={colors.primary} />
-                <Text style={[styles.themeLabel, { color: colors.foreground }]}>{t('settings.dark')}</Text>
-              </View>
-              {theme === 'dark' && <View style={[styles.dot, { backgroundColor: colors.primary }]} />}
-            </Action>
+          <ThemePicker />
+        </View>
 
-            {/* Light option */}
-            <Action
-              onPress={() => setTheme('light')}
-              style={[
-                styles.themeCard,
-                {
-                  backgroundColor: theme === 'light' ? colors.primaryMuted : colors.surface,
-                  borderColor: theme === 'light' ? colors.primary : colors.border,
-                },
-              ]}
-            >
-              <View style={[styles.themePreviewLight, { borderColor: colors.border }]}>
-                <View style={styles.previewLine1Light} />
-                <View style={styles.previewLine2Light} />
-                <View style={styles.previewLine3Light} />
-                <View style={[styles.previewPill, { backgroundColor: colors.primary }]} />
-              </View>
-              <View style={styles.themeLabelRow}>
-                <Sun size={16} color={colors.primary} />
-                <Text style={[styles.themeLabel, { color: colors.foreground }]}>{t('settings.light')}</Text>
-              </View>
-              {theme === 'light' && <View style={[styles.dot, { backgroundColor: colors.primary }]} />}
-            </Action>
-          </View>
+        {/* Night mode */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.mutedFg }]}>{t('settings.nightMode').toUpperCase()}</Text>
+          <NightModeSettings />
         </View>
 
         {/* Language */}
@@ -174,7 +134,7 @@ export default function SettingsScreen() {
                 value={showFixation}
                 onValueChange={handleFixationToggle}
                 trackColor={{ false: colors.surface3, true: colors.primary }}
-                thumbColor={colors.surface}
+                thumbColor={isDark ? colors.foreground : colors.surface}
               />
             </View>
           </Surface>
@@ -241,46 +201,6 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     paddingLeft: 4,
   },
-  themeRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  themeCard: {
-    flex: 1,
-    borderRadius: 28,
-    borderWidth: 2,
-    padding: 16,
-    alignItems: 'center',
-    gap: 10,
-  },
-  themePreviewDark: {
-    width: '100%',
-    height: 60,
-    borderRadius: 12,
-    backgroundColor: '#0f1219',
-    borderWidth: 1,
-    padding: 8,
-    position: 'relative',
-  },
-  themePreviewLight: {
-    width: '100%',
-    height: 60,
-    borderRadius: 12,
-    backgroundColor: '#f5f5f7',
-    borderWidth: 1,
-    padding: 8,
-    position: 'relative',
-  },
-  previewLine1: { height: 6, borderRadius: 3, backgroundColor: '#2d3549', marginBottom: 6 },
-  previewLine2: { height: 4, borderRadius: 2, backgroundColor: '#1f2636', width: '80%', marginBottom: 4 },
-  previewLine3: { height: 4, borderRadius: 2, backgroundColor: '#1f2636', width: '60%' },
-  previewLine1Light: { height: 6, borderRadius: 3, backgroundColor: '#d5d5dc', marginBottom: 6 },
-  previewLine2Light: { height: 4, borderRadius: 2, backgroundColor: '#ebebef', width: '80%', marginBottom: 4 },
-  previewLine3Light: { height: 4, borderRadius: 2, backgroundColor: '#ebebef', width: '60%' },
-  previewPill: { position: 'absolute', bottom: 6, left: 8, width: 32, height: 10, borderRadius: 5 },
-  themeLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  themeLabel: { fontSize: 15, fontWeight: '600' },
-  dot: { width: 6, height: 6, borderRadius: 3 },
   cardGroup: { borderRadius: 28, borderWidth: 1, overflow: 'hidden' },
   cardItem: { padding: 16 },
   cardItemRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 16 },

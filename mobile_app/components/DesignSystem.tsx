@@ -1,7 +1,7 @@
 import { Actionsheet, ActionsheetBackdrop, ActionsheetContent, ActionsheetDragIndicatorWrapper, ActionsheetDragIndicator, ActionsheetScrollView } from './ui/actionsheet';
 import React from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { StyleSheet, Text, View, type PressableProps, type TextInputProps, type ViewProps } from 'react-native';
+import { Platform, StyleSheet, Text, View, type PressableProps, type TextInputProps, type ViewProps } from 'react-native';
 import { Button } from './ui/button';
 import { Pressable as GluestackPressable } from './ui/pressable';
 import { Card } from './ui/card';
@@ -10,6 +10,7 @@ import { Textarea, TextareaInput } from './ui/textarea';
 import { Badge } from './ui/badge';
 import { Heading } from './ui/heading';
 import { useTheme } from '../hooks/useTheme';
+import NightDim from './NightDim';
 import { Design } from '../constants/theme';
 
 // Native prop adapters keep callers and their callbacks stable during the redesign.
@@ -37,12 +38,16 @@ export function Field({ style, multiline, ...props }: TextInputProps) {
   return multiline ? <Textarea className="p-0" style={outer}><TextareaInput {...props} multiline style={inner} /></Textarea> :
     <Input className="p-0" style={outer}><InputField {...props} style={inner} /></Input>;
 }
+const titleLine = Design.type.title * 1.25;
+// On the web, Heading is a plain h1, where a number would mean a multiple of the font size.
+const TITLE_LINE_HEIGHT = Platform.OS === 'web' ? (`${titleLine}px` as unknown as number) : titleLine;
+
 export function ScreenHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: React.ReactNode }) {
   const { colors } = useTheme();
   return <View style={{ width: '100%', flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 8 }}>
     <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
       <View style={{ width: 36, height: 5, borderRadius: 3, backgroundColor: colors.accentEmerald, marginBottom: 6 }} />
-      <Heading style={{ color: colors.foreground, fontSize: Design.type.title, fontWeight: '800' }}>{title}</Heading>
+      <Heading style={{ color: colors.foreground, fontSize: Design.type.title, lineHeight: TITLE_LINE_HEIGHT, fontWeight: '800' }}>{title}</Heading>
       {!!subtitle && <Text style={{ color: colors.mutedFg, fontSize: 14, lineHeight: 21 }}>{subtitle}</Text>}
     </View>{action}
   </View>;
@@ -59,8 +64,9 @@ export function Sheet({ visible, onClose, children }: { visible: boolean; onClos
     <ActionsheetBackdrop />
     <ActionsheetContent className="p-0" style={{ backgroundColor: colors.surface, borderColor: colors.border,
       borderTopLeftRadius: Design.radius.sheet, borderTopRightRadius: Design.radius.sheet, alignItems: 'stretch', padding: 24, paddingBottom: 24 + insets.bottom }}>
-      <ActionsheetDragIndicatorWrapper><ActionsheetDragIndicator /></ActionsheetDragIndicatorWrapper>
+      <ActionsheetDragIndicatorWrapper><ActionsheetDragIndicator style={{ backgroundColor: colors.surface3 }} /></ActionsheetDragIndicatorWrapper>
       <ActionsheetScrollView>{children}</ActionsheetScrollView>
+      <NightDim style={{ borderTopLeftRadius: Design.radius.sheet, borderTopRightRadius: Design.radius.sheet }} />
     </ActionsheetContent>
   </Actionsheet>;
 }

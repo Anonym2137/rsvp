@@ -18,6 +18,7 @@ import * as FileSystem from 'expo-file-system/legacy'
 import { X, Download } from 'lucide-react-native'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '../hooks/useTheme'
+import NightDim from './NightDim';
 
 interface Props {
   visible: boolean
@@ -154,6 +155,7 @@ export default function DownloadWebViewModal({ visible, url, onClose, onFileDown
             if (/^https?:\/\//i.test(target)) setBrowserUrl(target)
           }}
         />
+        <NightDim />
       </View>
     </Modal>
   )

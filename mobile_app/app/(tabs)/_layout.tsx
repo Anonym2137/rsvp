@@ -5,6 +5,7 @@ import { Tabs } from 'expo-router';
 import { Home, BookOpen, Search, BarChart2, Settings2 } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../hooks/useTheme';
+import NightDim from '../../components/NightDim';
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
@@ -13,6 +14,7 @@ export default function TabLayout() {
   const { colors } = useTheme();
 
   return (
+    <>
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -71,5 +73,7 @@ export default function TabLayout() {
         }}
       />
     </Tabs>
+    <NightDim />
+    </>
   );
 }
