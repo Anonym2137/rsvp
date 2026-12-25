@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/logo/logo-dark.svg">
+  <img src="./assets/logo/logo-light.svg" alt="RSVP Reader" width="360">
+</picture>
+
 # RSVP Speed Reader 🚀
 
 A modern speed reading ecosystem consisting of a web application and a standalone native mobile app. Both apps use the **RSVP (Rapid Serial Visual Presentation)** reading technique to display text word-by-word at a speed of up to 1000 WPM, complete with an **Optimal Recognition Point (ORP)** visual indicator to maximize reading retention and speed.
@@ -42,7 +47,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for branch naming, commit message forma
 
 ### Library & Statistics
 *   **Offline Storage**: All books, parsed chapters, reading history, and progress are stored locally on the device (SQLite).
-*   **Interactive Stats Dashboard**: Tracks daily active streaks, total read words, active sessions, and average reading speed (WPM).
+*   **Interactive Stats Dashboard**: Tracks reading time, streaks, words read, and reading speed (WPM). The mobile app adds charts for 7 days, 30 days, or 12 months, most-read books, and a reading calendar.
 *   **Progress Synchronization**: Resumes reading exactly where you left off when entering the reader screen.
 
 ---

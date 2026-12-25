@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import React, { forwardRef, useMemo } from 'react';
 import { View, Text, StyleSheet, Image } from 'react-native';
 import { Star } from 'lucide-react-native';
+import LogoMark from './LogoMark';
 
 interface Props {
   title: string;
@@ -59,7 +60,7 @@ const StoryShareCard = forwardRef<View, Props>(({ title, author, rating, cover }
         </View>
 
         <View style={styles.footer}>
-          <View style={styles.logoDot} />
+          <LogoMark size={44} />
           <Text allowFontScaling={false} style={styles.footerText}>RSVP Reader</Text>
         </View>
       </View>
@@ -155,12 +156,6 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-  },
-  logoDot: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: colors.primary,
   },
   footerText: {
     color: colors.foreground,
